@@ -54,7 +54,11 @@ $_['entry_purge_urls']     = 'Purge URLs';
 $_['entry_purge_category']     = 'Purge Category Cache on Product Save';
 $_['entry_lscache_cache404']     = 'Cache 404 Pages';
 
-$_['help_lscache_features']     = 'LiteSpeed Cache Features';
+$_['help_lscache_features']     = 'LiteSpeed Cache Features in LiteSpeed Web Server';
+$_['entry_lscache_features']     = 'LiteSpeed Cache Features';
+$_['entry_lscache_secure_words'] = 'Web Interface Secure Words';
+$_['help_lscache_secure_words'] = 'Secure words used for the LiteSpeed Web Interface to prevent unauthorized access';
+
 $_['help_refresh_expiration']     = 'Refresh cache expiration time when crawling a cached page';
 $_['help_public_ttl']     = 'LiteSpeed page cache lifetime in seconds';
 $_['help_login_cachable']     = 'If disabled, all web page cache will not be available for logged-in users';
@@ -78,6 +82,7 @@ $_['help_exclude_login_urls']     = 'It will override page settings and Include 
 $_['help_exclude_urls']     = 'It will override page settings and other URL rules';
 
 $_['error_permission'] = 'Warning: You do not have permission to modify "LiteSpeed Cache" module!';
+$_['error_lscache_secure_words_length'] = 'Web Interface Secure Words must contain at least 12 characters.';
 $_['button_purgeAll'] = 'Purge All LiteSpeed Cache';
 $_['button_purgePage'] = 'Purge LiteSpeed Cache of this page route';
 $_['button_purgeESI'] = 'Purge LiteSpeed Cache of this module';

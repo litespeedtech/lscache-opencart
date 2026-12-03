@@ -180,6 +180,7 @@ class ControllerExtensionModuleLSCache extends Controller
 
         $link = $this->url->link('extension/module/lscache/renderESI', '');
         $link .= '&esiRoute=' . $route;
+        $link .= '&esiSignature=' . $this->signRoute($route);
         if (isset($module['module']) && ($module['name'] != $module['module'])) {
             $link .= '&module_id=' . $module['module'];
         }
@@ -199,6 +200,11 @@ class ControllerExtensionModuleLSCache extends Controller
         $this->lscache->esiOn = true;
 
         $output = $this->setESIBlock($output, $route, $esiBlock, '');
+    }
+
+    protected function signRoute($route)
+    {
+        return hash_hmac('sha256', $route, $this->lscache->setting['module_lscache_secure_words']);
     }
 
     protected function setESIBlock($output, $route, $esiBlock, $divElement)
@@ -313,6 +319,11 @@ class ControllerExtensionModuleLSCache extends Controller
         }
 
         $esiRoute = $this->request->get['esiRoute'];
+        if (!isset($this->request->get['esiSignature']) || !hash_equals($this->signRoute($esiRoute), $this->request->get['esiSignature'])) {
+            http_response_code(403);
+            return;
+        }
+
         $esiKey = 'esi_' . str_replace('/', '_', $esiRoute);
         $module_id = "";
         if (isset($this->request->get['module_id'])) {

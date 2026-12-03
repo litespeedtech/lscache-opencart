@@ -54,6 +54,8 @@ class ControllerExtensionModuleLSCache extends Controller {
             $msg = $this->purgeUrls();
             $data["tab"] = "urls";
             $data['success'] = $msg;
+        } else if (($this->request->server['REQUEST_METHOD'] == 'POST') && isset($this->request->post['module_lscache_secure_words']) && strlen(trim($this->request->post['module_lscache_secure_words'])) < 12) {
+            $data['error_warning'] = $this->language->get('error_lscache_secure_words_length');
         } else if (($this->request->server['REQUEST_METHOD'] == 'POST')) {
             $this->session->data['lscacheOption'] = "debug";
             $this->model_extension_module_lscache->editSetting('module_lscache', $this->request->post);
@@ -92,6 +94,14 @@ class ControllerExtensionModuleLSCache extends Controller {
                     $data['success'] .=  '<br><i class="fa fa-check-circle"></i> ' .  $this->language->get('text_purgeSuccess');
                 }
             }
+
+            if(($oldSetting["module_lscache_secure_words"]!= $this->request->post["module_lscache_secure_words"])){
+                if($lscInstance){
+                    $lscInstance->purgeAllPublic();
+                    $data['success'] .=  '<br><i class="fa fa-check-circle"></i> ' .  $this->language->get('text_purgeSuccess');
+                }
+            }
+
         }
         else if( ($action == 'purgeAll') && $lscInstance){
     		$lscInstance->purgeAllPublic();
@@ -344,12 +354,12 @@ class ControllerExtensionModuleLSCache extends Controller {
 		$this->model_setting_event->deleteEventByCode('lscache_information_edit');
 		$this->model_setting_event->deleteEventByCode('lscache_information_delete');
 
-                $this->model_setting_event->deleteEventByCode('lscache_checkout_confirm');
-                $this->model_setting_event->deleteEventByCode('lscache_checkout_success');
-                $this->model_setting_event->deleteEventByCode('lscache_cart_add');
-                $this->model_setting_event->deleteEventByCode('lscache_cart_edit');
-                $this->model_setting_event->deleteEventByCode('lscache_cart_remove');
-		$this->model_setting_event->deleteEventByCode('lscache_add_ajax');
+        $this->model_setting_event->deleteEventByCode('lscache_checkout_confirm');
+        $this->model_setting_event->deleteEventByCode('lscache_checkout_success');
+        $this->model_setting_event->deleteEventByCode('lscache_cart_add');
+        $this->model_setting_event->deleteEventByCode('lscache_cart_edit');
+        $this->model_setting_event->deleteEventByCode('lscache_cart_remove');
+        $this->model_setting_event->deleteEventByCode('lscache_add_ajax');
 		$this->model_setting_event->deleteEventByCode('lscache_wishlist_display');
 		$this->model_setting_event->deleteEventByCode('lscache_wishlist_edit');
 		$this->model_setting_event->deleteEventByCode('lscache_wishlist_check');
