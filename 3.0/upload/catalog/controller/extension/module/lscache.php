@@ -204,7 +204,7 @@ class ControllerExtensionModuleLSCache extends Controller
 
     protected function signRoute($route)
     {
-        return hash_hmac('sha256', $route, $this->lscache->setting['module_lscache_secure_words']);
+        return substr(hash_hmac('sha256', $route, $this->lscache->setting['module_lscache_secure_words']), 0, 16);
     }
 
     protected function setESIBlock($output, $route, $esiBlock, $divElement)
@@ -750,30 +750,38 @@ class ControllerExtensionModuleLSCache extends Controller
 
     public function recache()
     {
-
-        $cli = false;
-
-        if (php_sapi_name() == 'cli') {
-            $cli = true;
+        if (($this->lscache == null) || (!$this->lscache->cacheEnabled)) {
+            http_response_code(403);
+            return;
         }
+        $cli = false;
 
         if (isset($this->request->get['from']) && ($this->request->get['from'] == 'cli')) {
             $ip = trim($_SERVER['REMOTE_ADDR']);
             $serverIP = trim($_SERVER['SERVER_ADDR']);
             if ((substr($serverIP, 0, 7) == "127.0.0") || (substr($ip, 0, 7) == "127.0.0") || ($ip == $serverIP)) {
                 $cli = true;
+            } else {
+                http_response_code(403);
+                return;
             }
+        } else if(isset($this->request->get['hourSignature'])) {
+            $hourSignature = $this->request->get['hourSignature'];
+            $lscInstance = new LiteSpeedCacheCore();
+            $thisHourSignature = $lscInstance->signHourTime($this->lscache->setting['module_lscache_secure_words']);
+            $lastHourSignature = $lscInstance->signHourTime($this->lscache->setting['module_lscache_secure_words'], new \DateTime('-1 hour'));
+            if (($hourSignature != $thisHourSignature) && ($hourSignature != $lastHourSignature)) {
+                echo 'hourly Signature not match or expired, please refresh the admin page and load again';
+                http_response_code(403);
+                return;
+            }
+        } else { 
+            echo PHP_EOL . "Unauthorized Access!"  . PHP_EOL;
+            flush();
+            return; 
         }
-
-        if ($cli) {
-            
-        } else if (!isset($this->session->data['previouseURL'])) {
-            http_response_code(403);
-            return;
-        } else {
-            $previouseURL = $this->session->data['previouseURL'];
-            unset($this->session->data['previouseURL']);
-        }
+        
+        if(php_sapi_name() == 'cli') {$cli = true;}
 
         echo 'Recache may take several minutes' . ($cli ? '' : '<br>') . PHP_EOL;
         flush();
@@ -885,12 +893,6 @@ class ControllerExtensionModuleLSCache extends Controller
         $this->crawlUrls($urls, $cli);
 
         $data['success'] = $this->language->get('text_success');
-
-        if (!$cli) {
-            echo '<script type="text/javascript">
-                       window.location = "' . str_replace('&amp;', '&', $previouseURL) . '"
-                  </script>';
-        }
     }
 
     private function crawlUrls($urls, $cli = false) {

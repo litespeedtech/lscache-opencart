@@ -23,8 +23,6 @@ class ControllerExtensionModuleLSCache extends Controller {
         $currentLink = $this->url->link('extension/module/lscache', 'user_token=' . $this->session->data['user_token'],true);
         $this->session->data['previouseURL'] = $currentLink;
         $parentLink = $this->url->link('marketplace/extension', 'user_token=' . $this->session->data['user_token'].'&type=module',true);
-        $siteUrl = new Url(HTTP_CATALOG, HTTPS_CATALOG);
-        $recacheLink = $siteUrl->link('extension/module/lscache/recache', 'user_token=' . $this->session->data['user_token'],true);
         
         $action = 'index' ;
         if(isset($this->request->get['action'])){
@@ -37,6 +35,11 @@ class ControllerExtensionModuleLSCache extends Controller {
         } else {
             $lscInstance = $this->lscacheInit();
         }
+        $this->load->model('extension/module/lscache');
+        $oldSetting = $this->model_extension_module_lscache->getItems();
+        $siteUrl = new Url(HTTP_CATALOG, HTTPS_CATALOG);
+        $recacheLink = $siteUrl->link('extension/module/lscache/recache', 'hourSignature=' . $lscInstance->signHourTime($oldSetting["module_lscache_secure_words"]), true);
+
         $data["serverType"] = LITESPEED_SERVER_TYPE;
         
         if(isset($this->request->get['tab'])){
@@ -45,9 +48,6 @@ class ControllerExtensionModuleLSCache extends Controller {
             $data["tab"] = "general";
         }
 
-        $this->load->model('extension/module/lscache');
-        $oldSetting = $this->model_extension_module_lscache->getItems();
-        
         if (!$this->validate()){
     		$this->log('Invalid Access', self::LOG_ERROR);
         } else if (($this->request->server['REQUEST_METHOD'] == 'POST') && isset($this->request->post['purgeURL'])) {
