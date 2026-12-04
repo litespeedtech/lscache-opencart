@@ -1105,11 +1105,7 @@ class ControllerExtensionModuleLSCache extends Controller
 
     public function purgeAll()
     {
-        $cli = false;
 
-        if (php_sapi_name() == 'cli') {
-            $cli = true;
-        }
 
         if (isset($this->request->get['from']) && ($this->request->get['from'] == 'cli')) {
             $ip = $_SERVER['REMOTE_ADDR'];
@@ -1117,38 +1113,17 @@ class ControllerExtensionModuleLSCache extends Controller
             if ((substr($serverIP, 0, 7) == "127.0.0") || (substr($ip, 0, 7) == "127.0.0") || ($ip == $serverIP)) {
                 $cli = true;
             }
-        }
-
-        if (!$cli) {
-            http_response_code(403);
-            return;
-        }
-
-        $url = $this->url->link('extension/module/lscache/purgeAllAction');
-        $content = $this->file_get_contents_curl($url);
-        echo $content;
-    }
-
-    public function purgeAllAction()
-    {
-        if (($this->lscache == null) || (!$this->lscache->cacheEnabled)) {
-            http_response_code(403);
-            return;
-        }
-
-        $visitorIP = $_SERVER['REMOTE_ADDR'];
-        $serverIP = $_SERVER['SERVER_ADDR'];
-
-        if (($visitorIP == "127.0.0.1") || ($serverIP == "127.0.0.1") || ($visitorIP == $serverIP)) {
-            $lscInstance = new LiteSpeedCacheCore();
-            $lscInstance->purgeAllPublic();
-            echo 'All LiteSpeed Cache has been purged' . PHP_EOL;
-            flush();
         } else {
-            echo 'Operation not allowed from this device' . PHP_EOL;
+            echo PHP_EOL . 'Operation not allowed from this device' . PHP_EOL;
             flush();
             http_response_code(403);
+            return;
         }
+
+        $lscInstance = new LiteSpeedCacheCore();
+        $lscInstance->purgeAllPublic();
+        echo PHP_EOL . 'All LiteSpeed Cache has been purged' . PHP_EOL;
+        flush();
     }
 
     private function microtimeMinus($start, $end)
@@ -1230,17 +1205,7 @@ class ControllerExtensionModuleLSCache extends Controller
                 return false;
             }
         } else {
-            //only use .htaccess rule to mark separate cache copy for mobile view
             return false;
-//            include_once(DIR_SYSTEM . 'library/Mobile_Detect/Mobile_Detect.php');
-//            $detect = new Mobile_Detect();
-//            if ($detect->isTablet()) {
-//                return 'tablet';
-//            } else if ($detect->isMobile()) {
-//                return 'mobile';
-//            } else {
-//                return false;
-//            }
         }
     }
 
@@ -1266,15 +1231,6 @@ class ControllerExtensionModuleLSCache extends Controller
         }
         return FALSE;
     }
-
-    protected function checkCookiesEnabled()
-    {
-        if (isset($_SERVER['HTTP_COOKIE'])) {
-            return TRUE;
-        }
-        return FALSE;
-    }
-    
 
     protected function CountNumberOfPages($filter_data) {
 

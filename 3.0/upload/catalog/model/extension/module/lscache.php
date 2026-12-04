@@ -43,7 +43,7 @@ class ModelExtensionModuleLSCache extends Model {
 
 		foreach ($query->rows as $result) {
             $value = json_decode($result['value'], true);
-            if($value['esi_type']>0){
+            if(is_array($value) && isset($value['esi_type']) && $value['esi_type'] > 0){
                 $setting_data[$result['key']] = $value;
             }
 		}
@@ -64,6 +64,9 @@ class ModelExtensionModuleLSCache extends Model {
 
 		foreach ($query->rows as $result) {
             $value = json_decode($result['value'], true);
+            if (!is_array($value)) {
+                continue;
+            }			
             $value['key'] = $result['key'];
 			$setting_data[$result['key']] = $value; 
 		}
@@ -86,6 +89,9 @@ class ModelExtensionModuleLSCache extends Model {
 
 		foreach ($query->rows as $result) {
             $value = json_decode($result['value'], true);
+            if (!is_array($value)) {
+                continue;
+            }			
             $value['key'] = $result['key'];
 			$setting_data[$result['key']] = $value;
 		}
@@ -118,8 +124,8 @@ class ModelExtensionModuleLSCache extends Model {
 		return $setting_data;
     }
     
-    public function isRouterExclude($router){
-        
+    public function isRouterExclude($router){    
+		    
         $excludeRoutes = array(
 		'checkout/cart', 
 		'checkout/checkout',
