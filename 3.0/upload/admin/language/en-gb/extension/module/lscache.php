@@ -83,6 +83,9 @@ $_['help_exclude_urls']     = 'It will override page settings and other URL rule
 
 $_['error_permission'] = 'Warning: You do not have permission to modify "LiteSpeed Cache" module!';
 $_['error_lscache_secure_words_length'] = 'Web Interface Secure Words must contain at least 12 characters.';
+$_['error_invalid_key'] = 'Warning: Invalid page or ESI module key!';
+$_['error_invalid_value'] = 'Warning: Some settings were rejected because they contain invalid values (routes may only contain letters, digits, "_" and "/"; TTL must be a number).';
+
 $_['button_purgeAll'] = 'Purge All LiteSpeed Cache';
 $_['button_purgePage'] = 'Purge LiteSpeed Cache of this page route';
 $_['button_purgeESI'] = 'Purge LiteSpeed Cache of this module';

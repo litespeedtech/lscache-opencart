@@ -10,6 +10,9 @@ class ModelExtensionModuleLSCache extends Model {
         foreach($query->rows as $row){
             $key = $row['key'];
             $value = json_decode($row['value']);
+            if(!is_object($value)){
+                continue;
+            }            
             if(substr($key, 0, 4)=='page'){
                 $value->cacheLogin = "0";
                 $value->cacheLogout = "0";
@@ -18,8 +21,17 @@ class ModelExtensionModuleLSCache extends Model {
         }
         
         foreach ($data as $key => $value) {
+            if (!is_string($key) || !is_string($value)) {
+                continue;
+            }
             if((substr($key, 0, 4)=='page') || (substr($key, 0, 3)=='esi')){
-               list($field, $property) = explode('-', $key);
+                list($field, $property) = explode('-', $key);
+                $value = $this->cleanProperty($property, $value);
+                if ($value === false) {
+                    $this->session->data['error'] = $this->language->get('error_invalid_value');
+                    continue;
+                }
+
                 if(!isset($settings[$field]) && (substr($key, 0, 3)=='esi')){
                     $settings[$field] = new stdClass();
                 } else if(!isset($settings[$field]) && (substr($key, 0, 4)=='page')){
@@ -28,7 +40,7 @@ class ModelExtensionModuleLSCache extends Model {
                     $settings[$field]->cacheLogout = "0";
                 }
                $settings[$field]->$property = trim($value) ;
-            } else if(substr($key, 0, 6)=='module') {
+            } else if(preg_match('/^module_lscache_[A-Za-z0-9_]+$/', $key)) {
                $settings[$key] = trim($value);
             }
         }
@@ -42,6 +54,11 @@ class ModelExtensionModuleLSCache extends Model {
             }
             
             if($key=='page_add'){
+                if (empty($value->route)) {
+                    $this->session->data['error'] = $this->language->get('error_invalid_value');
+                    continue;
+                }
+
                 $key = 'page_' . str_replace('/', '_', $value->route);
                 $value->default = '0';
                 if($this->isRouterExclude($value->route)){
@@ -55,8 +72,11 @@ class ModelExtensionModuleLSCache extends Model {
             else if ($key == 'esi_add'){
                 $value->default = '0';
                 if(!empty($value->module)){
-                    $module = $this->getModule($value->module);
-                    if(!$module){
+                    $module = preg_match('/^[0-9]+$/', $value->module) ? $this->getModule($value->module) : false;
+                    if(!$module && !$this->isExtensionModule($value->module)){
+                        $this->session->data['error'] = $this->language->get('error_invalid_value');
+                        continue;
+                    } else if(!$module){
                         $value->name = $value->module;
                         $value->route = 'extension/module/' . $value->module;
                         $key = 'esi_module_' . $value->module;
@@ -82,8 +102,33 @@ class ModelExtensionModuleLSCache extends Model {
         $this->cache->delete('lscache_modules');
         $this->cache->delete('lscache_esi_modules');
         $this->cache->delete('lscache_itemes');
-        
 	}
+
+    // Returns the normalised value, or false when it is not acceptable for the property.
+    protected function cleanProperty($property, $value) {
+        $value = trim($value);
+        switch ($property) {
+            case 'route':
+                return preg_match('/^[a-zA-Z0-9_\/]*$/', $value) ? $value : false;
+            case 'module':
+                return preg_match('/^[a-zA-Z0-9_]*$/', $value) ? $value : false;
+            case 'cacheLogout':
+            case 'cacheLogin':
+                return ($value === '1') ? '1' : '0';
+            case 'esi_type':
+                return in_array($value, array('0', '1', '2', '3'), true) ? $value : false;
+            case 'esi_ttl':
+                return preg_match('/^[0-9]+$/', $value) ? $value : false;
+            case 'esi_tag':
+                return preg_match('/^[A-Za-z0-9_]*$/', $value) ? $value : false;
+            default:
+                return $value;
+        }
+    }    
+    private function isExtensionModule($code) {
+        $query = $this->db->query("SELECT code FROM " . DB_PREFIX . "extension WHERE `type` = 'module' AND `code` = '" . $this->db->escape($code) . "' AND `code` != 'lscache'");
+        return (bool)$query->num_rows;
+    }    
     
 	public function deleteSettingItem($code, $key, $store_id = 0) {
 		$this->db->query("DELETE FROM " . DB_PREFIX . "setting WHERE store_id = '" . (int)$store_id . "' AND `code` = '" . $this->db->escape($code) .  "' AND `key` = '" . $this->db->escape($key) . "'");
