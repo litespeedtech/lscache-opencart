@@ -756,15 +756,12 @@ class ControllerExtensionModuleLSCache extends Controller
         }
         $cli = false;
 
-        if (isset($this->request->get['from']) && ($this->request->get['from'] == 'cli')) {
-            $ip = trim($_SERVER['REMOTE_ADDR']);
-            $serverIP = trim($_SERVER['SERVER_ADDR']);
-            if ((substr($serverIP, 0, 7) == "127.0.0") || (substr($ip, 0, 7) == "127.0.0") || ($ip == $serverIP)) {
-                $cli = true;
-            } else {
+        if (isset($this->request->get['from']) && ($this->request->get['from'] === 'cli')) {
+            if (!$this->isLocalMaintenanceRequest()) {
                 http_response_code(403);
                 return;
             }
+            $cli = true;
         } else if(isset($this->request->get['hourSignature'])) {
             $hourSignature = $this->request->get['hourSignature'];
             $lscInstance = new LiteSpeedCacheCore();
@@ -1105,18 +1102,10 @@ class ControllerExtensionModuleLSCache extends Controller
 
     public function purgeAll()
     {
-
-
-        if (isset($this->request->get['from']) && ($this->request->get['from'] == 'cli')) {
-            $ip = $_SERVER['REMOTE_ADDR'];
-            $serverIP = $_SERVER['SERVER_ADDR'];
-            if ((substr($serverIP, 0, 7) == "127.0.0") || (substr($ip, 0, 7) == "127.0.0") || ($ip == $serverIP)) {
-                $cli = true;
-            }
-        } else {
+        if (!isset($this->request->get['from']) || $this->request->get['from'] !== 'cli' || !$this->isLocalMaintenanceRequest()) {
+            http_response_code(403);
             echo PHP_EOL . 'Operation not allowed from this device' . PHP_EOL;
             flush();
-            http_response_code(403);
             return;
         }
 
@@ -1124,6 +1113,27 @@ class ControllerExtensionModuleLSCache extends Controller
         $lscInstance->purgeAllPublic();
         echo PHP_EOL . 'All LiteSpeed Cache has been purged' . PHP_EOL;
         flush();
+    }
+
+    private function isLocalMaintenanceRequest()
+    {
+        if (PHP_SAPI === 'cli') {
+            return true;
+        }
+
+        if (empty($_SERVER['REMOTE_ADDR'])) {
+            return false;
+        }
+
+        // Check the peer address reported by the server, not its bind address or request headers.
+        $peer = inet_pton($_SERVER['REMOTE_ADDR']);
+        if ($peer === false) {
+            return false;
+        }
+
+        return $peer === inet_pton('::1')
+            || (strlen($peer) === 4 && $peer[0] === "\x7f")
+            || (strlen($peer) === 16 && substr($peer, 0, 13) === str_repeat("\0", 10) . "\xff\xff\x7f");
     }
 
     private function microtimeMinus($start, $end)
