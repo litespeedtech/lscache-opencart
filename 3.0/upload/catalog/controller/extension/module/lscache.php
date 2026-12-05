@@ -767,12 +767,13 @@ class ControllerExtensionModuleLSCache extends Controller
             $lscInstance = new LiteSpeedCacheCore();
             $thisHourSignature = $lscInstance->signHourTime($this->lscache->setting['module_lscache_secure_words']);
             $lastHourSignature = $lscInstance->signHourTime($this->lscache->setting['module_lscache_secure_words'], new \DateTime('-1 hour'));
-            if (($hourSignature != $thisHourSignature) && ($hourSignature != $lastHourSignature)) {
-                echo 'hourly Signature not match or expired, please refresh the admin page and load again';
+            if (!is_string($hourSignature) || (!hash_equals($thisHourSignature, $hourSignature) && !hash_equals($lastHourSignature, $hourSignature))) {
                 http_response_code(403);
+                echo 'hourly Signature not match or expired, please refresh the admin page and load again';
                 return;
             }
         } else { 
+            http_response_code(403);
             echo PHP_EOL . "Unauthorized Access!"  . PHP_EOL;
             flush();
             return; 
