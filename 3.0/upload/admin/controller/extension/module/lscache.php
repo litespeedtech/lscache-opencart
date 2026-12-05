@@ -247,6 +247,11 @@ class ControllerExtensionModuleLSCache extends Controller {
     }
     
 	public function install() {
+		if (!$this->user->hasPermission('modify', 'extension/extension/module')) {
+			http_response_code(403);
+			return;
+		}
+
 		$this->load->model('setting/event');
 		$this->load->model('extension/module/lscache');
         $this->model_setting_event->addEvent('lscache_init', 'catalog/controller/*/before', 'extension/module/lscache/onAfterInitialize');
@@ -329,6 +334,11 @@ class ControllerExtensionModuleLSCache extends Controller {
     
     
 	public function uninstall() {
+		if (!$this->user->hasPermission('modify', 'extension/extension/module')) {
+			http_response_code(403);
+			return;
+		}
+
 		$this->load->model('setting/event');
 		$this->load->model('extension/module/lscache');
 		$this->model_setting_event->deleteEventByCode('lscache_init');
