@@ -37,9 +37,12 @@ class ControllerExtensionModuleLSCache extends Controller {
         }
         $this->load->model('extension/module/lscache');
         $oldSetting = $this->model_extension_module_lscache->getItems();
-        $siteUrl = new Url(HTTP_CATALOG, HTTPS_CATALOG);
-        $recacheLink = $siteUrl->link('extension/module/lscache/recache', 'hourSignature=' . $lscInstance->signHourTime($oldSetting["module_lscache_secure_words"]), true);
-
+        $recacheLink = '#';
+        if (!empty($oldSetting['module_lscache_secure_words'])) {
+            $siteUrl = new Url(HTTP_CATALOG, HTTPS_CATALOG);
+            $signature = $lscInstance->signHourTime($oldSetting["module_lscache_secure_words"]);
+            $recacheLink = $siteUrl->link('extension/module/lscache/recache', 'timeSignature=' . $signature, true);
+        }
         $data["serverType"] = LITESPEED_SERVER_TYPE;
         
         if(isset($this->request->get['tab'])){
@@ -316,20 +319,6 @@ class ControllerExtensionModuleLSCache extends Controller {
             phpopcache_reset();
         }
         
-        //clear template cache file
-        /*
-        try{
-            $template = new Template($this->registry->get('config')->get('template_engine'));
-            $loader = new \Twig_Loader_Filesystem(DIR_TEMPLATE);
-            $twig = new \Twig_Environment($loader);
-            $name =  'extension/module/lscache.twig';
-            $cls = $twig->getTemplateClass($name);
-            $cache = new Twig_Cache_Filesystem(DIR_CACHE);
-            $key = $cache->generateKey($name, $cls);
-            unlink($key);
-        } catch (Exception $ex){
-        }        
-        */
 	}
     
     

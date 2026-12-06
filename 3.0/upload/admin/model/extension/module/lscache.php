@@ -33,9 +33,9 @@ class ModelExtensionModuleLSCache extends Model {
                 }
 
                 if(!isset($settings[$field]) && (substr($key, 0, 3)=='esi')){
-                    $settings[$field] = new stdClass();
+                    $settings[$field] = new \stdClass();
                 } else if(!isset($settings[$field]) && (substr($key, 0, 4)=='page')){
-                    $settings[$field] = new stdClass();
+                    $settings[$field] = new \stdClass();
                     $settings[$field]->cacheLogin = "0";
                     $settings[$field]->cacheLogout = "0";
                 }
@@ -305,7 +305,7 @@ class ModelExtensionModuleLSCache extends Model {
         $this->db->query(" insert into " . DB_PREFIX . "setting (store_id, code, `key`, value, serialized) values ('0', 'module_lscache', 'module_lscache_vary_safari', '0', '0')") ;
 		$this->db->query(" insert into " . DB_PREFIX . "setting (store_id, code, `key`, value, serialized) values ('0', 'module_lscache', 'module_lscache_purge_category', '0', '0')") ;
 		$this->db->query(" insert into " . DB_PREFIX . "setting (store_id, code, `key`, value, serialized) values ('0', 'module_lscache', 'module_lscache_cache404', '0', '0')") ;
-		$this->db->query(" insert into " . DB_PREFIX . "setting (store_id, code, `key`, value, serialized) values ('0', 'module_lscache', 'module_lscache_secure_words', '" . substr(md5(uniqid(rand(), true)), 0, 12) . "', '0')") ;
+		$this->db->query(" insert into " . DB_PREFIX . "setting (store_id, code, `key`, value, serialized) values ('0', 'module_lscache', 'module_lscache_secure_words', '" . bin2hex(random_bytes(16)) . "', '0')") ;
 
         $this->cache->delete('lscache_pages');
         $this->cache->delete('lscache_modules');

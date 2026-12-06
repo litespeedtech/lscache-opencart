@@ -179,6 +179,9 @@ class ControllerExtensionModuleLSCache extends Controller
         $esiType = $module['esi_type'];
 
         $link = $this->url->link('extension/module/lscache/renderESI', '');
+        if (empty($this->lscache->setting['module_lscache_secure_words'])) {
+            return;
+        }
         $link .= '&esiRoute=' . $route;
         $link .= '&esiSignature=' . $this->signRoute($route);
         if (isset($module['module']) && ($module['name'] != $module['module'])) {
@@ -762,19 +765,20 @@ class ControllerExtensionModuleLSCache extends Controller
                 return;
             }
             $cli = true;
-        } else if(isset($this->request->get['hourSignature'])) {
-            $hourSignature = $this->request->get['hourSignature'];
-            $lscInstance = new LiteSpeedCacheCore();
-            $thisHourSignature = $lscInstance->signHourTime($this->lscache->setting['module_lscache_secure_words']);
-            $lastHourSignature = $lscInstance->signHourTime($this->lscache->setting['module_lscache_secure_words'], new \DateTime('-1 hour'));
-            if (!is_string($hourSignature) || (!hash_equals($thisHourSignature, $hourSignature) && !hash_equals($lastHourSignature, $hourSignature))) {
+        } else if(isset($this->request->get['timeSignature'])) {
+            $timeSignature = $this->request->get['timeSignature'];
+            $lscInstance = new \LiteSpeedCacheCore();
+            $current = $lscInstance->signHourTime($this->lscache->setting['module_lscache_secure_words']);
+            $previous = $lscInstance->signHourTime($this->lscache->setting['module_lscache_secure_words'], new \DateTime('-1 hour'));
+            if (is_string($timeSignature) && (!hash_equals($current, $timeSignature) && !hash_equals($previous, $timeSignature))) {
+                echo 'Signature not match or expired, please refresh the admin page and load again';
                 http_response_code(403);
-                echo 'hourly Signature not match or expired, please refresh the admin page and load again';
+                flush();
                 return;
             }
         } else { 
-            http_response_code(403);
             echo PHP_EOL . "Unauthorized Access!"  . PHP_EOL;
+            http_response_code(403);
             flush();
             return; 
         }
@@ -1021,7 +1025,9 @@ class ControllerExtensionModuleLSCache extends Controller
 
                     $buffer = curl_exec($ch);
                     $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                    curl_close($ch);
+                    if ($httpcode === 0) {
+                        echo '  cURL Error (' . curl_errno($ch) . '): ' . curl_error($ch) . PHP_EOL;
+                    }
 
                     if (in_array($httpcode, $acceptCode)) {
                         $success++;
