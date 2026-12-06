@@ -768,11 +768,13 @@ class Lscache extends \Opencart\System\Engine\Controller {
                 return;
             }
             $cli = true;
-        } else if (isset($this->request->get['hourSignature']) && is_string($this->request->get['hourSignature']) && !empty($this->lscache->setting['module_lscache_secure_words'])) {
-            $secret = $this->lscache->setting['module_lscache_secure_words'];
-            $current = substr(hash_hmac('sha256', (new \DateTime())->format('Y-m-d H'), $secret), 0, 16);
-            $previous = substr(hash_hmac('sha256', (new \DateTime('-1 hour'))->format('Y-m-d H'), $secret), 0, 16);
-            if (!hash_equals($current, $this->request->get['hourSignature']) && !hash_equals($previous, $this->request->get['hourSignature'])) {
+        } else if (isset($this->request->get['timeSignature']) && is_string($this->request->get['timeSignature']) && !empty($this->lscache->setting['module_lscache_secure_words'])) {
+            $timeSignature = $this->request->get['timeSignature'];
+            $lscInstance = new \LiteSpeedCacheCore();
+            $current = $lscInstance->signHourTime($this->lscache->setting['module_lscache_secure_words']);
+            $previous = $lscInstance->signHourTime($this->lscache->setting['module_lscache_secure_words'], new \DateTime('-1 hour'));
+            if (is_string($timeSignature) && (!hash_equals($current, $timeSignature) && !hash_equals($previous, $timeSignature))) {
+                echo 'Signature not match or expired, please refresh the admin page and load again';
                 http_response_code(403);
                 return;
             }
@@ -1023,7 +1025,9 @@ class Lscache extends \Opencart\System\Engine\Controller {
 
                     $buffer = curl_exec($ch);
                     $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                    curl_close($ch);
+                    if ($httpcode === 0) {
+                        echo '  cURL Error (' . curl_errno($ch) . '): ' . curl_error($ch) . PHP_EOL;
+                    }
 
                     if (in_array($httpcode, $acceptCode)) {
                         $success++;
@@ -1066,6 +1070,7 @@ class Lscache extends \Opencart\System\Engine\Controller {
         curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_USERAGENT, $userAgent);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 20);
         
         if(!empty($cookie)){
             curl_setopt($ch, CURLOPT_COOKIE, $cookie);

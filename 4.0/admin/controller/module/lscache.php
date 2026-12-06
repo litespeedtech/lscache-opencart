@@ -58,8 +58,8 @@ class Lscache extends \Opencart\System\Engine\Controller {
         $oldSetting = $this->model_extension_litespeed_module_lscache->getItems();
         $recacheLink = '#';
         if (!empty($oldSetting['module_lscache_secure_words'])) {
-            $signature = substr(hash_hmac('sha256', (new \DateTime())->format('Y-m-d H'), $oldSetting['module_lscache_secure_words']), 0, 16);
-            $recacheLink = $siteurl->link('extension/litespeed/module/lscache|recache', 'hourSignature=' . $signature, true);
+            $signature = $lscInstance->signHourTime($oldSetting["module_lscache_secure_words"]);
+            $recacheLink = $siteurl->link('extension/litespeed/module/lscache|recache', 'timeSignature=' . $signature, true);
         }
 
         if (!$this->validate()) {
@@ -232,12 +232,12 @@ class Lscache extends \Opencart\System\Engine\Controller {
         }
         return !$this->error;
     }
-
     public function purgeAllButton($route, &$args, &$output) {
         if ($this->user && $this->user->hasPermission('modify', 'extension/litespeed/module/lscache')) {
             $this->load->language('extension/litespeed/module/lscache');
-            $button = '<li><a href="' . $this->url->link('extension/litespeed/module/lscache', 'user_token=' . $this->session->data['user_token'], true) . '&action=purgeAllButton' . '" data-toggle="tooltip" title="" class="btn" data-original-title="' . $this->language->get('button_purgeAll') . '"><i class="fa fa-trash"></i><span class="hidden-xs hidden-sm hidden-md"> Purge All LiteSpeed Cache</span></a></li>';
-            $search = '<ul class="nav navbar-nav navbar-right">';
+            $button = '<li id="nav-logout" class="nav-item"><a href="' . $this->url->link('extension/litespeed/module/lscache', 'user_token=' . $this->session->data['user_token'], true) . '&action=purgeAllButton' . '" ' ;
+            $button .=  'class="nav-link"><i class="fa fa-trash"></i><span class="d-none d-md-inline"> Purge All LiteSpeed Cache</span></a></li>' ; 
+            $search = '<ul class="nav navbar-nav">';
             $output = str_replace($search, $search . $button, $output);
         }
     }
