@@ -21,13 +21,26 @@ Download a specific version of the LiteSpeed Cache extension package from the Gi
 ## Cli Command for Rebuild All Cache
 Run the following command at the website host:
 
-curl -N  --resolve yoursite:443:127.0.0.1 "http://yoursite/index.php?route=extension/module/lscache/recache&from=cli"
+For OpenCart v3: 
+```
+curl -N  --resolve yoursite:443:127.0.0.1 "https://yoursite/index.php?route=extension/module/lscache/recache&from=cli"
+```
+For OpenCart v4: 
+```
+curl -N  --resolve yoursite:443:127.0.0.1 "https://yoursite/index.php?route=extension/litespeed/module/lscache.recache&from=cli"
+```
 
 ## Cli Command for Purge All Cache
 Run the following command at the website host:
 
-curl -N --resolve yoursite:443:127.0.0.1 "http://yoursite/index.php?route=extension/module/lscache/purgeAll&from=cli"
-
+For OpenCart v3: 
+```
+curl -N --resolve yoursite:443:127.0.0.1 "https://yoursite/index.php?route=extension/module/lscache/purgeAll&from=cli"
+```
+For OpenCart v4: 
+```
+curl -N --resolve yoursite:443:127.0.0.1 "https://yoursite/index.php?route=extension/litespeed/module/lscache.purgeAll&from=cli"
+```
 
 See https://www.litespeedtech.com/support/wiki/doku.php/litespeed_wiki:cache:lscoc for more information.
 
