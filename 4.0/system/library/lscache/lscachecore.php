@@ -143,5 +143,12 @@ class LiteSpeedCacheCore extends LiteSpeedCacheBase
     public function getSiteOnlyTag(){
         return $this->site_only_tag;
     }
+
+    public function signHourTime($secure_words, $time = null) {
+        if ($time === null) {
+            $time = new \DateTime();
+        }
+        return substr(hash_hmac('sha256', $time->format('Y-m-d H'), $secure_words), 0, 16);
+    }
     
 }

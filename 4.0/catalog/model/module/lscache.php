@@ -45,7 +45,7 @@ class Lscache extends  \Opencart\System\Engine\Model  {
 
 		foreach ($query->rows as $result) {
             $value = json_decode($result['value'], true);
-            if($value['esi_type']>0){
+            if(is_array($value) && isset($value['esi_type']) && $value['esi_type'] > 0){
                 $setting_data[$result['key']] = $value;
             }
 		}
@@ -66,6 +66,9 @@ class Lscache extends  \Opencart\System\Engine\Model  {
 
 		foreach ($query->rows as $result) {
             $value = json_decode($result['value'], true);
+            if (!is_array($value)) {
+                continue;
+            }
             $value['key'] = $result['key'];
 			$setting_data[$result['key']] = $value; 
 		}
@@ -88,6 +91,9 @@ class Lscache extends  \Opencart\System\Engine\Model  {
 
 		foreach ($query->rows as $result) {
             $value = json_decode($result['value'], true);
+            if (!is_array($value)) {
+                continue;
+            }
             $value['key'] = $result['key'];
 			$setting_data[$result['key']] = $value;
 		}

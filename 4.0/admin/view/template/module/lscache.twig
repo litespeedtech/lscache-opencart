@@ -6,7 +6,7 @@
       <div class="float-end">
         <!-- Form submit button -->
         <a href="{{ purgeAll }}" data-toggle="tooltip" title="{{ button_purgeAll }}" class="btn btn-danger"><i class="fas fa-trash"></i></a>
-        <a href="{{ recacheAll }}" data-toggle="tooltip" title="{{ button_recacheAll }}" class="btn btn-success"><i class="fas fa-bolt"></i></a>
+        <a href="{{ recacheAll }}" target="_blank" rel="noopener noreferrer" data-toggle="tooltip" title="{{ button_recacheAll }}" class="btn btn-success"><i class="fas fa-bolt"></i></a>
         &nbsp;&nbsp;
         
         <button type="submit" form="form-lscache-module" data-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary"><i class="fas fa-save"></i></button>
@@ -105,6 +105,13 @@
                       <option value="0" {{ selectDisable.check(module_lscache_vary_safari, '0') }}>{{ text_disabled }}</option>
                       <option value="1" {{ selectDisable.check(module_lscache_vary_safari, '1') }}>{{ text_enabled }}</option>
                     </select>
+                  </div>
+                </div>
+
+                <div class="row mb3">
+                  <label class="col-sm-2 col-form-label" for="module_lscache_secure_words"><span data-toggle="tooltip" title="{{ help_lscache_secure_words }}">{{ entry_lscache_secure_words }}</span></label>
+                  <div class="col-sm-10">
+                    <input type="text" id="module_lscache_secure_words" name="module_lscache_secure_words" value="{{ module_lscache_secure_words|default('') }}" class="form-control" />
                   </div>
                 </div>
 

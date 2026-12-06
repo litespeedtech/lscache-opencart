@@ -34,7 +34,6 @@ class Lscache extends \Opencart\System\Engine\Controller {
             $surl = HTTPS_CATALOG;
         }
         $siteurl = new Url($surl);
-        $recacheLink = $siteurl->link('extension/litespeed/module/lscache|recache', 'user_token=' . $this->session->data['user_token'], true);
 
         $action = 'index';
         if (isset($this->request->get['action'])) {
@@ -57,6 +56,11 @@ class Lscache extends \Opencart\System\Engine\Controller {
 
         $this->load->model('extension/litespeed/module/lscache');
         $oldSetting = $this->model_extension_litespeed_module_lscache->getItems();
+        $recacheLink = '#';
+        if (!empty($oldSetting['module_lscache_secure_words'])) {
+            $signature = substr(hash_hmac('sha256', (new \DateTime())->format('Y-m-d H'), $oldSetting['module_lscache_secure_words']), 0, 16);
+            $recacheLink = $siteurl->link('extension/litespeed/module/lscache|recache', 'hourSignature=' . $signature, true);
+        }
 
         if (!$this->validate()) {
             $this->log('Invalid Access', self::LOG_ERROR);
@@ -64,6 +68,8 @@ class Lscache extends \Opencart\System\Engine\Controller {
             $msg = $this->purgeUrls();
             $data["tab"] = "urls";
             $data['success'] = $msg;
+        } else if (($this->request->server['REQUEST_METHOD'] == 'POST') && isset($this->request->post['module_lscache_secure_words']) && strlen(trim($this->request->post['module_lscache_secure_words'])) < 12) {
+            $data['error_warning'] = 'Web Interface Secure Words must contain at least 12 characters.';
         } else if (($this->request->server['REQUEST_METHOD'] == 'POST')) {
             $this->session->data['lscacheOption'] = "debug";
             $this->model_extension_litespeed_module_lscache->editSetting('module_lscache', $this->request->post);
@@ -101,6 +107,11 @@ class Lscache extends \Opencart\System\Engine\Controller {
                     $lscInstance->purgeAllPublic();
                     $data['success'] .= '<br><i class="fa fa-check-circle"></i> ' . $this->language->get('text_purgeSuccess');
                 }
+            }
+
+            if (isset($this->request->post['module_lscache_secure_words']) && ($oldSetting['module_lscache_secure_words'] ?? null) != $this->request->post['module_lscache_secure_words'] && $lscInstance) {
+                $lscInstance->purgeAllPublic();
+                $data['success'] .= '<br><i class="fa fa-check-circle"></i> ' . $this->language->get('text_purgeSuccess');
             }
         } else if (($action == 'purgeAll') && $lscInstance) {
             $lscInstance->purgeAllPublic();
@@ -237,6 +248,11 @@ class Lscache extends \Opencart\System\Engine\Controller {
     }    
 
     public function install() {
+        if (!$this->user->hasPermission('modify', 'marketplace/extension')) {
+            http_response_code(403);
+            return;
+        }
+
         $this->load->model('setting/event');
         $this->load->model('extension/litespeed/module/lscache');
         $this->addEvent('lscache_init', '', 'catalog/controller/*/before', 'extension/litespeed/module/lscache.onAfterInitialize');
@@ -300,22 +316,14 @@ class Lscache extends \Opencart\System\Engine\Controller {
             phpopcache_reset();
         }
 
-        //clear template cache file
-//        try {
-//            $template = new Template($this->registry->get('config')->get('template_engine'));
-//            $loader = new \Twig_Loader_Filesystem(DIR_TEMPLATE);
-//            $twig = new \Twig_Environment($loader);
-//            $name = 'extension/litespeed/module/lscache.twig';
-//            $cls = $twig->getTemplateClass($name);
-//            $cache = new Twig_Cache_Filesystem(DIR_CACHE);
-//            $key = $cache->generateKey($name, $cls);
-//            unlink($key);
-//        } catch (Exception $ex) {
-//            
-//        }
     }
 
     public function uninstall() {
+        if (!$this->user->hasPermission('modify', 'marketplace/extension')) {
+            http_response_code(403);
+            return;
+        }
+
         $this->load->model('setting/event');
         $this->load->model('extension/litespeed/module/lscache');
         $this->model_setting_event->deleteEventByCode('lscache_init');

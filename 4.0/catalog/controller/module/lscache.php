@@ -194,7 +194,11 @@ class Lscache extends \Opencart\System\Engine\Controller {
         $esiType = $module['esi_type'];
 
         $link = $this->url->link('extension/litespeed/module/lscache.renderESI', 'language=' . $this->config->get('config_language'));
+        if (empty($this->lscache->setting['module_lscache_secure_words'])) {
+            return;
+        }
         $link .= '&esiRoute=' . $route;
+        $link .= '&esiSignature=' . $this->signRoute($route);
         if (isset($module['module']) && ($module['name'] != $module['module'])) {
             $link .= '&module_id=' . $module['module'];
         }
@@ -214,6 +218,10 @@ class Lscache extends \Opencart\System\Engine\Controller {
         $this->lscache->esiOn = true;
 
         $output = $this->setESIBlock($output, $route, $esiBlock, '');
+    }
+
+    protected function signRoute($route) {
+        return substr(hash_hmac('sha256', $route, $this->lscache->setting['module_lscache_secure_words']), 0, 16);
     }
 
     protected function setESIBlock($output, $route, $esiBlock, $divElement) {
@@ -324,6 +332,10 @@ class Lscache extends \Opencart\System\Engine\Controller {
         }
 
         $esiRoute = $this->request->get['esiRoute'];
+        if (!is_string($esiRoute) || empty($this->lscache->setting['module_lscache_secure_words']) || !isset($this->request->get['esiSignature']) || !is_string($this->request->get['esiSignature']) || !hash_equals($this->signRoute($esiRoute), $this->request->get['esiSignature'])) {
+            http_response_code(403);
+            return;
+        }
         $esiKey = 'esi_' . str_replace('/', '_', $esiRoute);
         $module_id = "";
         if (isset($this->request->get['module_id'])) {
@@ -745,30 +757,30 @@ class Lscache extends \Opencart\System\Engine\Controller {
     }
 
     public function recache() {
-
-        $cli = false;
-
-        if (php_sapi_name() == 'cli') {
-            $cli = true;
-        }
-
-        if (isset($this->request->get['from']) && ($this->request->get['from'] == 'cli')) {
-            $ip = trim($_SERVER['REMOTE_ADDR']);
-            $serverIP = trim($_SERVER['SERVER_ADDR']);
-            if ((substr($serverIP, 0, 7) == "127.0.0") || (substr($ip, 0, 7) == "127.0.0") || ($ip == $serverIP)) {
-                $cli = true;
-            }
-        }
-
-        if ($cli) {
-            
-        } else if (!isset($this->session->data['previouseURL'])) {
+        if (($this->lscache == null) || (!$this->lscache->cacheEnabled)) {
             http_response_code(403);
             return;
-        } else {
-            $previouseURL = $this->session->data['previouseURL'];
-            unset($this->session->data['previouseURL']);
         }
+        $cli = false;
+        if (isset($this->request->get['from']) && $this->request->get['from'] === 'cli') {
+            if (!$this->isLocalMaintenanceRequest()) {
+                http_response_code(403);
+                return;
+            }
+            $cli = true;
+        } else if (isset($this->request->get['hourSignature']) && is_string($this->request->get['hourSignature']) && !empty($this->lscache->setting['module_lscache_secure_words'])) {
+            $secret = $this->lscache->setting['module_lscache_secure_words'];
+            $current = substr(hash_hmac('sha256', (new \DateTime())->format('Y-m-d H'), $secret), 0, 16);
+            $previous = substr(hash_hmac('sha256', (new \DateTime('-1 hour'))->format('Y-m-d H'), $secret), 0, 16);
+            if (!hash_equals($current, $this->request->get['hourSignature']) && !hash_equals($previous, $this->request->get['hourSignature'])) {
+                http_response_code(403);
+                return;
+            }
+        } else {
+            http_response_code(403);
+            return;
+        }
+        if (PHP_SAPI === 'cli') { $cli = true; }
 
         echo 'Recache may take several minutes' . ($cli ? '' : '<br>') . PHP_EOL;
         flush();
@@ -881,11 +893,6 @@ class Lscache extends \Opencart\System\Engine\Controller {
 
         $data['success'] = $this->language->get('text_success');
 
-        if (!$cli) {
-            echo '<script type="text/javascript">
-                       window.location = "' . str_replace('&amp;', '&', $previouseURL) . '"
-                  </script>';
-        }
     }
 
 
@@ -1091,49 +1098,32 @@ class Lscache extends \Opencart\System\Engine\Controller {
 
     
     public function purgeAll() {
-        $cli = false;
-
-        if (php_sapi_name() == 'cli') {
-            $cli = true;
+        if (!isset($this->request->get['from']) || $this->request->get['from'] !== 'cli' || !$this->isLocalMaintenanceRequest()) {
+            http_response_code(403);
+            echo PHP_EOL . 'Operation not allowed from this device' . PHP_EOL;
+            return;
         }
-
-        if (isset($this->request->get['from']) && ($this->request->get['from'] == 'cli')) {
-            $ip = $_SERVER['REMOTE_ADDR'];
-            $serverIP = $_SERVER['SERVER_ADDR'];
-            if ((substr($serverIP, 0, 7) == "127.0.0") || (substr($ip, 0, 7) == "127.0.0") || ($ip == $serverIP)) {
-                $cli = true;
-            }
-        }
-
-        if (!$cli) {
+        if (!class_exists('\LiteSpeedCacheCore')) {
             http_response_code(403);
             return;
         }
-
-        $url = $this->url->link('extension/litespeed/module/lscache/purgeAllAction');
-        $content = $this->file_get_contents_curl($url);
-        echo $content;
+        $lscInstance = new \LiteSpeedCacheCore();
+        $lscInstance->purgeAllPublic();
+        echo PHP_EOL . 'All LiteSpeed Cache has been purged' . PHP_EOL;
+        flush();
     }
 
-    public function purgeAllAction() {
-        if (($this->lscache == null) || (!$this->lscache->cacheEnabled)) {
-            http_response_code(403);
-            return;
+    private function isLocalMaintenanceRequest() {
+        if (PHP_SAPI === 'cli') {
+            return true;
         }
-
-        $visitorIP = $_SERVER['REMOTE_ADDR'];
-        $serverIP = $_SERVER['SERVER_ADDR'];
-
-        if (($visitorIP == "127.0.0.1") || ($serverIP == "127.0.0.1") || ($visitorIP == $serverIP)) {
-            $lscInstance = new LiteSpeedCacheCore();
-            $lscInstance->purgeAllPublic();
-            echo 'All LiteSpeed Cache has been purged' . PHP_EOL;
-            flush();
-        } else {
-            echo 'Operation not allowed from this device' . PHP_EOL;
-            flush();
-            http_response_code(403);
+        if (empty($_SERVER['REMOTE_ADDR'])) {
+            return false;
         }
+        $peer = @inet_pton($_SERVER['REMOTE_ADDR']);
+        return $peer !== false && ($peer === inet_pton('::1')
+            || (strlen($peer) === 4 && $peer[0] === "\x7f")
+            || (strlen($peer) === 16 && substr($peer, 0, 13) === str_repeat("\0", 10) . "\xff\xff\x7f"));
     }
 
     private function microtimeMinus($start, $end) {
